@@ -31,14 +31,29 @@ TODO
 
 # Usage
 
-TODO
+## Browser UI
+
+The easiest way to use MPC Proxy Forge is the browser UI. Start it with the `mpc-proxy-forge-web` launcher (or `npm run web` when building from source).
+Your default browser (Firefox, Chrome, ...) will open `http://localhost:4170`, where you can:
+
+1. Create a processing profile (browser used to fetch Moxfield decks, upscaling, PDF layout, post-processing)
+2. Create an order by pasting one or more Moxfield deck links and choosing the output mode
+3. Process the order and follow the progress live, including any warnings that need your confirmation
+
+Keep the terminal window open while you use the browser UI. The server only listens on your own machine.
+
+Options: `--port=1234` to use a different port, `--no-open` to not open the browser automatically.
+
+## Command Line
+
+Run the `mpc-proxy-forge` launcher (or `npm run dev`) and follow the interactive menus. The browser UI can also be started from the main menu.
 
 # Installation
 
 ## Releases
 
 1. Download the latest release from the [Releases tab](https://github.com/benedikt-wueller/mpc-proxy-forge/releases)
-2. Unzip the archive and double-click the `mpc-proxy-forge.cmd` or `mpc-proxy-forge` executable
+2. Unzip the archive and double-click `mpc-proxy-forge-web.cmd` / `mpc-proxy-forge-web` for the browser UI, or `mpc-proxy-forge.cmd` / `mpc-proxy-forge` for the command line
 
 > [!IMPORTANT]
 > As the executables are not signed, you may get a warning from your operating system.

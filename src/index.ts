@@ -1,7 +1,16 @@
 import { runMainMenu } from './menus/mainMenu.js';
 import chalk from "chalk";
+import { startWebServer } from "./web/server.js";
 
 async function bootstrap() {
+    const args = process.argv.slice(2);
+    if (args.includes('--web') || args.includes('web')) {
+        const portArg = args.find(arg => arg.startsWith('--port='));
+        const port = portArg ? parseInt(portArg.split('=')[1]!, 10) : undefined;
+        await startWebServer(port, !args.includes('--no-open'));
+        return;
+    }
+
     await runMainMenu();
 }
 

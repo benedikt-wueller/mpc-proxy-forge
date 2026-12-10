@@ -8,8 +8,10 @@
   },
   "scripts": {
     "dev": "tsx src/index.ts",
-    "build": "tsc",
-    "start": "node ./dist/index.js"
+    "web": "tsx src/index.ts --web",
+    "build": "tsc && node -e \"require('fs').cpSync('src/web/public','dist/web/public',{recursive:true})\"",
+    "start": "node ./dist/index.js",
+    "start:web": "node ./dist/index.js --web"
   },
   "keywords": [],
   "author": "Benedikt Wüller",

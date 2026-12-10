@@ -9,11 +9,8 @@ import {
 } from "../config/orderConfigManager.js";
 import inquirer from "inquirer";
 import { CARD_STOCK_FOIL_POSSIBLE, CARD_STOCKS } from "../output/mpcAutofill.js";
-import { processOrder } from "../pipeline/orderProcessing.js";
+import { prepareOrder, processOrder } from "../pipeline/orderProcessing.js";
 import { type PdfLayout, type ProcessingProfile } from "../config/processingProfileManager.js";
-import { exists } from "../utils/fs.js";
-import path from "node:path";
-import { rm } from "node:fs/promises";
 import { runSelectProfile } from "./profileMenu.js";
 import { confirmDialog, getSeparator } from "../utils/dialog.js";
 import { getUniqueName } from "../utils/getUniqueName.js";
@@ -26,6 +23,7 @@ export async function runOrderMenu() {
     const order = await runSelectOrder('Select an order to process:', true, true, true);
     if (!order) return;
 
+    let startOver = false;
     if (order.states.length) {
         console.log('\n' + ui.attention('This order has already started processing. Choose how to proceed.') + '\n');
 
@@ -43,24 +41,10 @@ export async function runOrderMenu() {
         ]);
 
         if (choice.continue === 'cancel') return;
-
-        if (choice.continue === 'start_over') {
-            order.states = [];
-
-            const dir = path.join(order.profile.outputDirectory, order.name);
-            if (await exists(dir)) {
-                await rm(dir, { recursive: true, force: true });
-            }
-
-            await saveOrder(order);
-        }
-    } else {
-        const dir = path.join(order.profile.outputDirectory, order.name);
-        if (await exists(dir)) {
-            await rm(dir, { recursive: true, force: true });
-        }
+        startOver = choice.continue === 'start_over';
     }
 
+    await prepareOrder(order, startOver);
     await processOrder(order);
 
     console.log(ui.success('Order processing complete.') + '\n');

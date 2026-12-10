@@ -14,14 +14,14 @@ import { downloadScryfallImage, findScryfallCard, type ScryfallCard } from "../c
 import path from "node:path";
 import { upscaleImage } from "./upscayl.js";
 import { exists } from "../utils/fs.js";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { postProcessImage } from "./postProcessing.js";
 import { createMpcAutofillOrder } from "../output/mpcAutofill.js";
 import { createPdfOrder } from "../output/pdf.js";
 import sharp from "sharp";
 import { confirmDialog } from "../utils/dialog.js";
 
-interface Context {
+export interface Context {
     decks: {
         [url: string]: {
             config: DeckConfig,
@@ -47,36 +47,100 @@ interface Context {
     aborted: boolean
 }
 
+export interface ProcessingHooks {
+    /** Suppress Listr's terminal output (used by the web UI). */
+    silent?: boolean;
+    /** Called with every Listr instance before it runs, so callers can observe task progress. */
+    onTasks?: (tasks: Listr<Context, any, any>) => void;
+    /** Ask whether to continue despite a warning. Resolve true to proceed. */
+    confirmWarning: (title: string, items: string[], hint: string) => Promise<boolean>;
+}
+
+export interface ProcessingResult {
+    success: boolean;
+    outputDirectory: string;
+    error?: string;
+}
+
+export function getOrderDirectory(order: Order) {
+    return path.join(order.profile.outputDirectory, order.name);
+}
+
+/**
+ * Prepares an order before processing. Discards previous progress (state + output files) when
+ * requested or when the order has no saved progress to resume.
+ */
+export async function prepareOrder(order: Order, startOver: boolean) {
+    if (order.states.length && !startOver) return;
+
+    order.states = [];
+    const dir = getOrderDirectory(order);
+    if (await exists(dir)) {
+        await rm(dir, { recursive: true, force: true });
+    }
+
+    await saveOrder(order);
+}
+
 export async function processOrder(order: Order) {
     console.clear();
     console.log(ui.title(`Processing Order: ${order.name}`));
     console.log('Downloading and post-processing your card images before upscaling and creating the final XML file for MPC Autofill.\n');
 
+    const result = await executeOrder(order, {
+        confirmWarning: async (title, items, hint) => {
+            console.log(ui.attention(title));
+            items.forEach(item => console.log(`- ${item}`));
+            console.log(ui.information(hint));
+            return confirmDialog('Do you want to process the order anyway?', true);
+        }
+    });
+
+    if (result.success) {
+        console.log('\n' + ui.success(`Order processing complete. You can find your files at ${result.outputDirectory}`));
+        if (order.outputMode === 'pdf') {
+            console.log(ui.information('Your PDFs are located in the "pdfs" directory.'));
+        } else {
+            console.log(ui.information('To complete your order, move these files to the MPC Autofill directory or copy the autofill binary to the this directory and run it.'));
+        }
+    } else {
+        console.error('\n' + ui.error('An error occurred:'), result.error);
+    }
+
+    if (await confirmDialog('\nDo you want to exit the application?', true)) {
+        process.exit(0);
+    }
+}
+
+export async function executeOrder(order: Order, hooks: ProcessingHooks): Promise<ProcessingResult> {
     const processingProfile = order.profile;
 
-    const mainDir = path.join(processingProfile.outputDirectory, order.name);
+    const mainDir = getOrderDirectory(order);
     const cardsDir = path.join(mainDir, `cards`);
     if (!await exists(cardsDir)) {
         await mkdir(cardsDir, { recursive: true });
     }
 
     const context = createContext();
+    const listrOptions = hooks.silent ? { renderer: 'silent' as const } : {};
+    let result: ProcessingResult = { success: true, outputDirectory: path.resolve(mainDir) };
 
     try {
-        const initialTasks = new Listr([
+        const initialTasks = new Listr<Context, any, any>([
             loadDeckDetails(order, processingProfile),
             collectCardDetails(),
-        ]);
+        ], listrOptions);
 
+        hooks.onTasks?.(initialTasks);
         await initialTasks.run(context);
 
         if (Object.keys(context.missingCards).length > 0) {
-            console.log(ui.attention(`The following cards were not found on Scryfall and will be skipped:`));
-            Object.values(context.missingCards).forEach(name => console.log(`- ${name}`));
-
-            console.log(ui.information('You can still process the order, but some images will be missing.'));
-            const choice = await confirmDialog('Do you want to process the order anyway?', true);
-            if (!choice) {
+            const proceed = await hooks.confirmWarning(
+                'The following cards were not found on Scryfall and will be skipped:',
+                Object.values(context.missingCards),
+                'You can still process the order, but some images will be missing.'
+            );
+            if (!proceed) {
                 context.aborted = true;
                 throw new Error('Order processing cancelled by user');
             }
@@ -84,31 +148,26 @@ export async function processOrder(order: Order) {
 
         const lowResCards = Object.values(context.cards).filter(x => x.scryfallCard.image_status === 'lowres');
         if (lowResCards.length > 0) {
-            console.log(ui.attention(`The following cards are reported by Scryfall as low-resolution:`));
-            lowResCards.forEach(card => console.log(`- ${card.scryfallCard.name} (${card.scryfallCard.set.toUpperCase()} ${card.scryfallCard.collector_number})`));
-
-            console.log(ui.information('You can still process the order, but the proxy quality of these images may be lower than expected.'));
-            const choice = await confirmDialog('Do you want to process the order anyway?', true);
-            if (!choice) {
+            const proceed = await hooks.confirmWarning(
+                'The following cards are reported by Scryfall as low-resolution:',
+                lowResCards.map(card => `${card.scryfallCard.name} (${card.scryfallCard.set.toUpperCase()} ${card.scryfallCard.collector_number})`),
+                'You can still process the order, but the proxy quality of these images may be lower than expected.'
+            );
+            if (!proceed) {
                 context.aborted = true;
                 throw new Error('Order processing cancelled by user');
             }
         }
 
-        const processingTasks = new Listr([
+        const processingTasks = new Listr<Context, any, any>([
             runImagePipeline(order, cardsDir, processingProfile),
             order.outputMode === 'pdf' ? writePdfs(order, mainDir, cardsDir) : writeMpcXml(order, mainDir)
-        ]);
+        ], listrOptions);
 
+        hooks.onTasks?.(processingTasks);
         await processingTasks.run(context);
-        console.log('\n' + ui.success(`Order processing complete. You can find your files at ${mainDir}`));
-        if (order.outputMode === 'pdf') {
-            console.log(ui.information('Your PDFs are located in the "pdfs" directory.'));
-        } else {
-            console.log(ui.information('To complete your order, move these files to the MPC Autofill directory or copy the autofill binary to the this directory and run it.'));
-        }
     } catch (err) {
-        console.error('\n' + ui.error('An error occurred:'), err);
+        result = { ...result, success: false, error: err instanceof Error ? err.message : String(err) };
     }
 
     order.states = [];
@@ -117,10 +176,7 @@ export async function processOrder(order: Order) {
     });
 
     await saveOrder(order);
-
-    if (await confirmDialog('\nDo you want to exit the application?', true)) {
-        process.exit(0);
-    }
+    return result;
 }
 
 function createContext(): Context {

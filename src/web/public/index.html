@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPC Proxy Forge</title>
+<style>
+    :root {
+        --bg: #0f1216;
+        --panel: #171b21;
+        --panel-2: #1e232b;
+        --border: #2a313b;
+        --text: #e6e9ee;
+        --muted: #8d97a5;
+        --accent: #2fc5b4;
+        --accent-ink: #062521;
+        --warn: #f0b33a;
+        --danger: #ef5d5d;
+        --ok: #4cc27a;
+        --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    header {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 14px 28px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: 18px;
+        letter-spacing: .3px;
+        background: linear-gradient(90deg, #4ee0c9, #6aa8ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    nav { display: flex; gap: 4px; }
+
+    nav button {
+        background: none;
+        border: 0;
+        color: var(--muted);
+        padding: 8px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+        font: inherit;
+    }
+
+    nav button.active { color: var(--text); background: var(--panel-2); }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 28px; }
+
+    h2 { font-size: 20px; margin: 0 0 4px; }
+    h3 { font-size: 15px; margin: 22px 0 10px; }
+    p.lead { color: var(--muted); margin: 0 0 20px; }
+
+    .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+    }
+
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .spacer { flex: 1; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+
+    label.field { display: flex; flex-direction: column; gap: 6px; }
+    label.field > span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+    .hint { color: var(--muted); font-size: 12px; }
+
+    input, select {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 11px;
+        font: inherit;
+        width: 100%;
+    }
+
+    input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+    input.invalid { border-color: var(--danger); }
+
+    button.btn {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 16px;
+        cursor: pointer;
+        font: inherit;
+        white-space: nowrap;
+    }
+
+    button.btn:hover { border-color: #3b4553; }
+    button.btn:disabled { opacity: .5; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { filter: brightness(1.08); border-color: var(--accent); }
+    button.danger { color: var(--danger); }
+    button.small { padding: 5px 10px; font-size: 13px; }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+
+    .item {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 18px;
+    }
+
+    .item .title { font-weight: 600; }
+    .item .meta { color: var(--muted); font-size: 13px; }
+
+    .badge {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: var(--panel-2);
+        color: var(--muted);
+        border: 1px solid var(--border);
+        margin-left: 6px;
+        vertical-align: 1px;
+    }
+
+    .badge.warn { color: var(--warn); border-color: #5a4720; }
+
+    .deck {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        background: var(--panel-2);
+        margin-bottom: 10px;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        padding: 4px 11px;
+        cursor: pointer;
+        user-select: none;
+        font-size: 13px;
+        color: var(--muted);
+        background: var(--bg);
+    }
+
+    .chip input { display: none; }
+    .chip.on { color: var(--accent); border-color: var(--accent); background: rgba(47, 197, 180, .08); }
+
+    .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .segmented button { background: var(--bg); color: var(--muted); border: 0; padding: 8px 14px; cursor: pointer; font: inherit; }
+    .segmented button.active { background: var(--panel-2); color: var(--text); }
+
+    details { margin-top: 18px; }
+    summary { cursor: pointer; color: var(--muted); }
+
+    .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+    .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .empty .btn { margin-top: 14px; }
+
+    .notice {
+        border: 1px solid #5a4720;
+        background: rgba(240, 179, 58, .07);
+        color: #f3d08a;
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        margin-bottom: 16px;
+    }
+
+    .notice.error { border-color: #6b2c2c; background: rgba(239, 93, 93, .08); color: #f4a3a3; }
+    .notice.ok { border-color: #285a3b; background: rgba(76, 194, 122, .08); color: #9ae0b4; }
+    .notice ul { margin: 8px 0; padding-left: 20px; max-height: 220px; overflow: auto; }
+
+    .tasks { display: flex; flex-direction: column; gap: 6px; }
+    .task { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; }
+    .task .sub { grid-column: 2; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+    .task .label { display: flex; gap: 10px; align-items: center; }
+    .task .label .text { flex: 1; }
+    .icon { width: 20px; text-align: center; }
+    .state-done > .icon { color: var(--ok); }
+    .state-failed > .icon { color: var(--danger); }
+    .state-skipped > .icon, .state-pending > .icon { color: var(--muted); }
+    .state-running > .icon { color: var(--accent); animation: spin 1s linear infinite; display: inline-block; }
+    .state-pending .text { color: var(--muted); }
+
+    .bar { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; width: 180px; }
+    .bar > div { height: 100%; background: var(--accent); transition: width .3s; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        padding: 10px 18px;
+        border-radius: 8px;
+        opacity: 0;
+        transition: opacity .2s;
+        pointer-events: none;
+        max-width: 90vw;
+    }
+
+    #toast.show { opacity: 1; }
+    #toast.error { border-color: var(--danger); color: #f4a3a3; }
+</style>
+</head>
+<body>
+<header>
+    <h1>MPC Proxy Forge</h1>
+    <nav>
+        <button data-tab="orders" class="active">Orders</button>
+        <button data-tab="profiles">Processing profiles</button>
+    </nav>
+    <div class="spacer"></div>
+    <span id="job-indicator" class="hint"></span>
+</header>
+
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>
+const BOARDS = [
+    ['mainboard', 'Main board', true],
+    ['sideboard', 'Sideboard', true],
+    ['maybeboard', 'Considering', false],
+    ['tokens', 'Tokens', true],
+    ['attractions', 'Attraction deck', false],
+    ['contraptions', 'Contraption deck', false],
+    ['stickers', 'Sticker sheets', false],
+    ['planes', 'Planar deck', false],
+    ['schemes', 'Schemes', false]
+];
+
+const state = {
+    tab: 'orders',
+    view: 'list', // list | edit-order | edit-profile | job
+    meta: null,
+    profiles: [],
+    orders: [],
+    editing: null,
+    previousName: null,
+    job: null
+};
+
+const app = document.getElementById('app');
+
+// ---------- helpers ----------
+
+async function api(method, url, body) {
+    const res = await fetch(url, {
+        method,
+        headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+        body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+}
+
+function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+        if (value === undefined || value === null || value === false) continue;
+        if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+        else if (key === 'class') el.className = value;
+        else if (key === 'value') el.value = value;
+        else if (key === 'checked') el.checked = value;
+        else el.setAttribute(key, value === true ? '' : value);
+    }
+    for (const child of children.flat()) {
+        if (child === null || child === undefined || child === false) continue;
+        el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return el;
+}
+
+function toast(message, isError = false) {
+    const el = document.getElementById('toast');
+    el.textContent = message;
+    el.className = 'show' + (isError ? ' error' : '');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => el.className = '', isError ? 5000 : 2500);
+}
+
+async function guarded(fn) {
+    try {
+        return await fn();
+    } catch (err) {
+        toast(err.message, true);
+    }
+}
+
+function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
+function field(label, input, hint) {
+    return h('label', { class: 'field' }, h('span', {}, label), input, hint ? h('div', { class: 'hint' }, hint) : null);
+}
+
+function textInput(obj, key, attrs = {}) {
+    return h('input', { ...attrs, value: obj[key] ?? '', oninput: e => obj[key] = e.target.value });
+}
+
+function numberInput(obj, key, attrs = {}) {
+    return h('input', { type: 'number', step: 'any', ...attrs, value: obj[key] ?? '', oninput: e => obj[key] = e.target.value === '' ? '' : Number(e.target.value) });
+}
+
+function select(obj, key, options, onchange) {
+    return h('select', {
+        onchange: e => { obj[key] = e.target.value; onchange?.(); }
+    }, options.map(([value, label]) => h('option', { value, selected: obj[key] === value }, label)));
+}
+
+function segmented(options, current, onchange) {
+    return h('div', { class: 'segmented' }, options.map(([value, label]) =>
+        h('button', { type: 'button', class: current === value ? 'active' : '', onclick: () => onchange(value) }, label)));
+}
+
+function isMoxfieldUrl(value) {
+    try {
+        const v = value.trim();
+        const url = new URL(v.startsWith('http') ? v : `https://${v}`);
+        return url.host.replace(/^www\./, '') === 'moxfield.com' && /^\/decks\/[^/]+/.test(url.pathname);
+    } catch {
+        return false;
+    }
+}
+
+// ---------- data ----------
+
+async function refresh() {
+    const [profiles, orders, job] = await Promise.all([
+        api('GET', '/api/profiles'),
+        api('GET', '/api/orders'),
+        api('GET', '/api/job')
+    ]);
+    state.profiles = profiles;
+    state.orders = orders;
+    state.job = job;
+}
+
+// ---------- rendering ----------
+
+function render() {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab && state.view !== 'job'));
+    updateJobIndicator();
+    app.replaceChildren(renderView());
+}
+
+function renderView() {
+    if (state.view === 'job') return renderJob();
+    if (state.view === 'edit-order') return renderOrderEditor();
+    if (state.view === 'edit-profile') return renderProfileEditor();
+    return state.tab === 'orders' ? renderOrders() : renderProfiles();
+}
+
+function updateJobIndicator() {
+    const el = document.getElementById('job-indicator');
+    el.replaceChildren();
+    const job = state.job;
+    if (!job || state.view === 'job') return;
+    const running = job.status === 'running' || job.status === 'waiting';
+    if (!running) return;
+    el.append(h('button', { class: 'btn small', onclick: () => { state.view = 'job'; render(); } },
+        job.status === 'waiting' ? `⚠ ${job.orderName} needs your input` : `⟳ Processing ${job.orderName}…`));
+}
+
+// ----- orders -----
+
+function renderOrders() {
+    const wrap = h('div');
+    wrap.append(h('div', { class: 'row' },
+        h('div', {}, h('h2', {}, 'Orders'), h('p', { class: 'lead' }, 'Paste Moxfield deck links, pick a profile and turn them into print-ready proxies.')),
+        h('div', { class: 'spacer' }),
+        h('button', { class: 'btn primary', onclick: () => newOrder(), disabled: state.profiles.length === 0 }, '+ New order')
+    ));
+
+    if (state.profiles.length === 0) {
+        wrap.append(h('div', { class: 'notice' },
+            'You need a processing profile before you can create orders. ',
+            h('button', { class: 'btn small', onclick: () => newProfile() }, 'Create a profile')));
+    }
+
+    if (state.orders.length === 0) {
+        if (state.profiles.length > 0) {
+            wrap.append(h('div', { class: 'panel empty' },
+                h('div', {}, 'No orders yet.'),
+                h('button', { class: 'btn primary', onclick: () => newOrder() }, 'Paste your first deck link')));
+        }
+        return wrap;
+    }
+
+    const busy = state.job && (state.job.status === 'running' || state.job.status === 'waiting');
+
+    wrap.append(h('div', { class: 'list' }, state.orders.map(order => {
+        const resumable = order.states.length > 0;
+        return h('div', { class: 'item' },
+            h('div', { style: 'flex:1; min-width:0' },
+                h('div', { class: 'title' }, order.name,
+                    h('span', { class: 'badge' }, order.outputMode === 'pdf' ? 'PDF' : 'MPC Autofill'),
+                    resumable ? h('span', { class: 'badge warn' }, 'in progress') : null),
+                h('div', { class: 'meta' },
+                    `${order.decks.length} deck${order.decks.length === 1 ? '' : 's'} · profile "${order.profile.name}"` +
+                    (order.outputMode === 'mpc' ? ` · ${order.cardStock}${order.foil ? ' · foil' : ''}` : ''))
+            ),
+            h('button', { class: 'btn small', onclick: () => openFolder(order.name) }, 'Open folder'),
+            h('button', { class: 'btn small', onclick: () => editOrder(order) }, 'Edit'),
+            h('button', { class: 'btn small danger', onclick: () => removeOrder(order) }, 'Delete'),
+            resumable
+                ? [h('button', { class: 'btn small', disabled: busy, onclick: () => processOrder(order.name, true) }, 'Start over'),
+                   h('button', { class: 'btn small primary', disabled: busy, onclick: () => processOrder(order.name, false) }, 'Resume')]
+                : h('button', { class: 'btn small primary', disabled: busy, onclick: () => processOrder(order.name, false) }, 'Process')
+        );
+    })));
+
+    return wrap;
+}
+
+function newOrder() {
+    const order = clone(state.meta.defaultOrder);
+    order.profile = state.profiles[0]?.name;
+    order.decks = [{ url: '', data: BOARDS.filter(b => b[2]).map(b => b[0]) }];
+    state.editing = order;
+    state.previousName = null;
+    state.view = 'edit-order';
+    render();
+    setTimeout(() => app.querySelector('input.deck-url')?.focus());
+}
+
+function editOrder(order) {
+    const copy = clone(order);
+    copy.profile = order.profile.name;
+    if (!copy.decks.length) copy.decks.push({ url: '', data: BOARDS.filter(b => b[2]).map(b => b[0]) });
+    state.editing = copy;
+    state.previousName = order.name;
+    state.view = 'edit-order';
+    render();
+}
+
+function renderOrderEditor() {
+    const order = state.editing;
+    const rerender = () => render();
+
+    const decks = h('div', {}, order.decks.map((deck, index) => {
+        const urlInput = h('input', {
+            class: 'deck-url' + (deck.url && !isMoxfieldUrl(deck.url) ? ' invalid' : ''),
+            placeholder: 'https://moxfield.com/decks/…',
+            value: deck.url,
+            oninput: e => {
+                deck.url = e.target.value;
+                e.target.classList.toggle('invalid', !!deck.url && !isMoxfieldUrl(deck.url));
+            },
+            onpaste: e => {
+                // Pasting several links at once adds one deck per link.
+                const text = e.clipboardData.getData('text');
+                const links = text.split(/[\s,]+/).filter(isMoxfieldUrl);
+                if (links.length > 1) {
+                    e.preventDefault();
+                    deck.url = links[0];
+                    links.slice(1).forEach(url => order.decks.push({ url, data: [...deck.data] }));
+                    rerender();
+                }
+            }
+        });
+
+        return h('div', { class: 'deck' },
+            h('div', { class: 'row' },
+                h('strong', {}, `Deck ${index + 1}`),
+                h('div', { class: 'spacer' }),
+                order.decks.length > 1 ? h('button', { class: 'btn small danger', onclick: () => { order.decks.splice(index, 1); rerender(); } }, 'Remove') : null
+            ),
+            h('div', { style: 'margin-top:10px' }, urlInput),
+            h('div', { class: 'chips' }, BOARDS.map(([value, label]) => {
+                const on = deck.data.includes(value);
+                return h('label', { class: 'chip' + (on ? ' on' : '') },
+                    h('input', {
+                        type: 'checkbox', checked: on, onchange: e => {
+                            deck.data = e.target.checked ? [...deck.data, value] : deck.data.filter(x => x !== value);
+                            e.target.parentElement.classList.toggle('on', e.target.checked);
+                        }
+                    }),
+                    label);
+            }))
+        );
+    }));
+
+    const foilPossible = state.meta.foilPossible[order.cardStock];
+
+    const outputSettings = order.outputMode === 'pdf'
+        ? h('div', {},
+            h('div', { class: 'grid' }, field('Pages per PDF', numberInput(order, 'pagesPerPdf', { min: 1, step: 1 }))),
+            h('label', { class: 'row', style: 'margin-top:14px; cursor:pointer' },
+                h('input', {
+                    type: 'checkbox', style: 'width:auto', checked: !!order.pdfLayoutOverride, onchange: e => {
+                        const profile = state.profiles.find(p => p.name === order.profile);
+                        order.pdfLayoutOverride = e.target.checked ? clone(profile?.pdfLayout ?? state.meta.defaultProfile.pdfLayout) : undefined;
+                        rerender();
+                    }
+                }),
+                'Override the PDF layout of the profile for this order'),
+            order.pdfLayoutOverride ? pdfLayoutFields(order.pdfLayoutOverride) : null)
+        : h('div', { class: 'grid' },
+            field('Card stock', select(order, 'cardStock', state.meta.cardStocks.map(s => [s, s]), rerender)),
+            field('Foil', h('select', { disabled: !foilPossible, onchange: e => order.foil = e.target.value === 'yes' },
+                h('option', { value: 'no', selected: !order.foil }, 'No'),
+                h('option', { value: 'yes', selected: order.foil && foilPossible }, 'Yes')),
+                foilPossible ? null : 'Not available for this card stock'),
+            field('Card back ID', textInput(order, 'cardBack'), 'MPC Autofill image ID')
+        );
+
+    return h('div', {},
+        h('h2', {}, state.previousName ? `Edit order` : 'New order'),
+        h('p', { class: 'lead' }, 'Paste one or more Moxfield deck links. Pasting several links at once adds a deck for each.'),
+        h('div', { class: 'panel' },
+            h('h3', { style: 'margin-top:0' }, 'Decks'),
+            decks,
+            h('button', { class: 'btn small', onclick: () => { order.decks.push({ url: '', data: BOARDS.filter(b => b[2]).map(b => b[0]) }); rerender(); } }, '+ Add another deck'),
+
+            h('h3', {}, 'Order'),
+            h('div', { class: 'grid' },
+                field('Order name', textInput(order, 'name')),
+                field('Processing profile', select(order, 'profile', state.profiles.map(p => [p.name, p.name])))
+            ),
+
+            h('h3', {}, 'Output'),
+            h('div', { style: 'margin-bottom:14px' }, segmented([['mpc', 'MPC Autofill (XML + images)'], ['pdf', 'PDF files']], order.outputMode, v => { order.outputMode = v; rerender(); })),
+            outputSettings,
+
+            h('div', { class: 'actions' },
+                h('button', { class: 'btn', onclick: () => { state.view = 'list'; render(); } }, 'Cancel'),
+                h('button', { class: 'btn', onclick: () => saveOrder(false) }, 'Save'),
+                h('button', { class: 'btn primary', onclick: () => saveOrder(true) }, 'Save & process')
+            )
+        )
+    );
+}
+
+function pdfLayoutFields(layout) {
+    return h('div', { class: 'grid', style: 'margin-top:14px' },
+        field('Margin left (mm)', numberInput(layout, 'marginLeft')),
+        field('Margin top (mm)', numberInput(layout, 'marginTop')),
+        field('Print width (mm)', numberInput(layout, 'printWidth', { min: 1 })),
+        field('Print height (mm)', numberInput(layout, 'printHeight', { min: 1 }))
+    );
+}
+
+async function saveOrder(andProcess) {
+    await guarded(async () => {
+        const order = state.editing;
+        order.decks = order.decks.filter(d => d.url.trim() !== '' || order.decks.length === 1);
+        const saved = await api('POST', '/api/orders', { order, previousName: state.previousName });
+        await refresh();
+        if (andProcess) {
+            await processOrder(saved.name, false);
+        } else {
+            toast('Order saved');
+            state.view = 'list';
+            render();
+        }
+    });
+}
+
+async function removeOrder(order) {
+    if (!confirm(`Delete order "${order.name}"? Generated files are kept.`)) return;
+    await guarded(async () => {
+        await api('DELETE', '/api/orders', { name: order.name });
+        await refresh();
+        render();
+    });
+}
+
+async function openFolder(name) {
+    await guarded(() => api('POST', '/api/open-folder', { name }));
+}
+
+async function processOrder(name, startOver) {
+    if (startOver && !confirm('Discard previous progress and generated files for this order?')) return;
+    await guarded(async () => {
+        await api('POST', '/api/process', { name, startOver });
+        state.job = await api('GET', '/api/job');
+        state.view = 'job';
+        render();
+        pollJob();
+    });
+}
+
+// ----- job -----
+
+let pollTimer;
+
+function pollJob() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+        try {
+            const job = await api('GET', '/api/job');
+            const changed = JSON.stringify(job) !== JSON.stringify(state.job);
+            state.job = job;
+            if (changed) {
+                if (job && (job.status === 'done' || job.status === 'failed')) await refresh();
+                if (state.view === 'job' || state.view === 'list') render();
+                else updateJobIndicator();
+            }
+            if (job && (job.status === 'running' || job.status === 'waiting')) pollJob();
+        } catch {
+            pollJob();
+        }
+    }, 700);
+}
+
+function renderJob() {
+    const job = state.job;
+    if (!job) return h('div', { class: 'panel empty' }, 'Nothing is processing.');
+
+    const children = [];
+    children.push(h('div', { class: 'row' },
+        h('div', {}, h('h2', {}, `Processing ${job.orderName}`),
+            h('p', { class: 'lead' }, job.status === 'running' ? 'A browser window may briefly open to load your Moxfield decks. You can leave this page open.' : '')),
+        h('div', { class: 'spacer' }),
+        h('button', { class: 'btn', onclick: () => { state.view = 'list'; state.tab = 'orders'; render(); } }, 'Back to orders')
+    ));
+
+    if (job.prompt) {
+        children.push(h('div', { class: 'notice' },
+            h('strong', {}, job.prompt.title),
+            h('ul', {}, job.prompt.items.map(item => h('li', {}, item))),
+            h('div', {}, job.prompt.hint),
+            h('div', { class: 'row', style: 'margin-top:12px' },
+                h('button', { class: 'btn primary', onclick: () => answer(true) }, 'Process anyway'),
+                h('button', { class: 'btn', onclick: () => answer(false) }, 'Cancel order'))
+        ));
+    }
+
+    if (job.status === 'done') {
+        children.push(h('div', { class: 'notice ok' },
+            h('strong', {}, '✔ Done! '), `Your files are in ${job.result.outputDirectory}`,
+            h('div', { class: 'hint', style: 'color:inherit; margin-top:6px' },
+                state.orders.find(o => o.name === job.orderName)?.outputMode === 'pdf'
+                    ? 'Your PDFs are in the "pdfs" folder.'
+                    : 'Move these files to your MPC Autofill directory, or copy the autofill binary into this folder and run it.'),
+            h('div', { class: 'row', style: 'margin-top:12px' },
+                h('button', { class: 'btn primary', onclick: () => openFolder(job.orderName) }, 'Open folder'))
+        ));
+    }
+
+    if (job.status === 'failed') {
+        children.push(h('div', { class: 'notice error' },
+            h('strong', {}, '✖ Processing stopped: '), job.result?.error ?? 'Unknown error',
+            h('div', { class: 'hint', style: 'color:inherit; margin-top:6px' }, 'Progress was saved. You can resume the order from the orders list.')));
+    }
+
+    children.push(h('div', { class: 'panel' }, h('div', { class: 'tasks' }, job.tasks.map(renderTask))));
+    return h('div', {}, children);
+}
+
+function renderTask(task) {
+    const icons = { done: '✔', failed: '✖', skipped: '↷', pending: '○', running: '◐' };
+    const match = task.title.match(/\((\d+)\/(\d+)\)\s*$/);
+    const progress = match && Number(match[2]) > 0 ? Math.min(1, Number(match[1]) / Number(match[2])) : null;
+
+    return h('div', { class: `task state-${task.state}` },
+        h('span', { class: 'icon' }, icons[task.state]),
+        h('div', { class: 'label' },
+            h('span', { class: 'text' }, task.title),
+            progress !== null && task.state !== 'skipped' ? h('div', { class: 'bar' }, h('div', { style: `width:${(task.state === 'done' ? 1 : progress) * 100}%` })) : null),
+        task.subtasks.length ? h('div', { class: 'sub' }, task.subtasks.map(renderTask)) : null
+    );
+}
+
+async function answer(proceed) {
+    await guarded(async () => {
+        await api('POST', '/api/job/answer', { proceed });
+        state.job = await api('GET', '/api/job');
+        render();
+        pollJob();
+    });
+}
+
+// ----- profiles -----
+
+function renderProfiles() {
+    const wrap = h('div');
+    wrap.append(h('div', { class: 'row' },
+        h('div', {}, h('h2', {}, 'Processing profiles'), h('p', { class: 'lead' }, 'Profiles define image quality, upscaling and post-processing preferences.')),
+        h('div', { class: 'spacer' }),
+        h('button', { class: 'btn primary', onclick: () => newProfile() }, '+ New profile')
+    ));
+
+    if (state.profiles.length === 0) {
+        wrap.append(h('div', { class: 'panel empty' }, h('div', {}, 'No profiles yet.'),
+            h('button', { class: 'btn primary', onclick: () => newProfile() }, 'Create a profile')));
+        return wrap;
+    }
+
+    wrap.append(h('div', { class: 'list' }, state.profiles.map(profile => h('div', { class: 'item' },
+        h('div', { style: 'flex:1' },
+            h('div', { class: 'title' }, profile.name),
+            h('div', { class: 'meta' }, `${profile.postProcessing.dpi} DPI · upscaling ${profile.upscaling.enabled ? `on (${profile.upscaling.model})` : 'off'} · output ${profile.outputDirectory}`)),
+        h('button', { class: 'btn small', onclick: () => newProfile(profile) }, 'Duplicate'),
+        h('button', { class: 'btn small', onclick: () => editProfile(profile) }, 'Edit'),
+        h('button', { class: 'btn small danger', onclick: () => removeProfile(profile) }, 'Delete')
+    ))));
+    return wrap;
+}
+
+function uniqueName(base, existing) {
+    if (!existing.includes(base)) return base;
+    let i = 2;
+    while (existing.includes(`${base} (${i})`)) i++;
+    return `${base} (${i})`;
+}
+
+function newProfile(source) {
+    const profile = clone(source ?? state.meta.defaultProfile);
+    profile.name = uniqueName(profile.name, state.profiles.map(p => p.name));
+    if (!source) {
+        // Suggest the local Upscayl location used by the CLI's installer.
+        profile.upscaling.binaryFile = `./upscayl/${state.meta.binaryFileName}`;
+        profile.upscaling.modelsDirectory = './upscayl/models';
+    }
+    state.editing = profile;
+    state.previousName = null;
+    state.models = null;
+    state.view = 'edit-profile';
+    render();
+    loadModels();
+}
+
+function editProfile(profile) {
+    state.editing = clone(profile);
+    state.previousName = profile.name;
+    state.models = null;
+    state.view = 'edit-profile';
+    render();
+    loadModels();
+}
+
+async function loadModels() {
+    const dir = state.editing?.upscaling?.modelsDirectory;
+    state.models = await api('POST', '/api/upscayl/models', { modelsDirectory: dir || '' }).catch(() => []);
+    if (state.view === 'edit-profile') render();
+}
+
+async function installUpscayl(button) {
+    const up = state.editing.upscaling;
+    button.disabled = true;
+    button.textContent = 'Downloading…';
+    await guarded(async () => {
+        state.models = await api('POST', '/api/upscayl/install', { binaryFile: up.binaryFile, modelsDirectory: up.modelsDirectory });
+        if (!state.models.includes(up.model)) up.model = state.models[0];
+        toast('Upscayl downloaded');
+    });
+    render();
+}
+
+function renderProfileEditor() {
+    const profile = state.editing;
+    const up = profile.upscaling;
+    const pp = profile.postProcessing;
+    const rerender = () => render();
+    const models = state.models ?? [];
+
+    let upscalingBody;
+    if (up.enabled) {
+        const modelOptions = models.length ? models : (up.model ? [up.model] : []);
+        upscalingBody = h('div', {},
+            h('div', { class: 'grid' },
+                field('Upscayl binary', textInput(up, 'binaryFile')),
+                field('Models directory', h('input', { value: up.modelsDirectory ?? '', oninput: e => up.modelsDirectory = e.target.value, onchange: () => loadModels() })),
+                field('Model', h('select', { onchange: e => up.model = e.target.value },
+                    modelOptions.map(m => h('option', { value: m, selected: up.model === m }, m))),
+                    state.models && models.length === 0 ? 'No models found in that directory yet.' : null)
+            ),
+            h('div', { class: 'row', style: 'margin-top:12px' },
+                h('button', { class: 'btn small', onclick: e => installUpscayl(e.target) }, 'Download Upscayl to these paths'),
+                h('button', { class: 'btn small', onclick: () => loadModels() }, 'Reload models'),
+                h('span', { class: 'hint' }, `Relative paths are resolved from ${state.meta.cwd}`))
+        );
+    }
+
+    return h('div', {},
+        h('h2', {}, state.previousName ? 'Edit profile' : 'New profile'),
+        h('p', { class: 'lead' }, 'If unsure, keep the defaults. You only need to pick a browser and decide on upscaling.'),
+        h('div', { class: 'panel' },
+            h('div', { class: 'grid' },
+                field('Profile name', textInput(profile, 'name')),
+                field('Output directory', textInput(profile, 'outputDirectory')),
+                field('Browser for Moxfield', select(profile, 'playwrightChannel', [['chrome', 'Chrome'], ['msedge', 'Microsoft Edge']]),
+                    'Briefly opened to fetch deck details. Must be installed.')
+            ),
+
+            h('h3', {}, 'Upscaling (Upscayl)'),
+            h('div', { class: 'hint', style: 'margin-bottom:10px' }, 'Runs a local upscaler and denoiser to improve image quality. Repository: github.com/upscayl/upscayl-ncnn'),
+            h('div', { style: 'margin-bottom:14px' }, segmented([['on', 'Enabled'], ['off', 'Disabled']], up.enabled ? 'on' : 'off', v => { up.enabled = v === 'on'; rerender(); if (up.enabled) loadModels(); })),
+            upscalingBody,
+
+            h('h3', {}, 'PDF layout'),
+            h('div', { class: 'hint', style: 'margin-bottom:10px' }, 'Used by the PDF output mode. Where the base card (without bleed) is placed on the 3.5×3.5 inch page.'),
+            pdfLayoutFields(profile.pdfLayout),
+
+            h('h3', {}, 'Copyright notice'),
+            h('div', { class: 'grid' },
+                field('Behavior', select(pp, 'copyrightBehavior', [['proxy', 'Blur and add proxy notice'], ['blur', 'Blur only'], ['keep', 'Keep copyright notice']])),
+                field('Blur strength', numberInput(pp, 'blurStrength', { min: 0 }))
+            ),
+
+            h('details', {},
+                h('summary', {}, 'Advanced post-processing'),
+                h('div', { class: 'grid', style: 'margin-top:14px' },
+                    field('Target DPI', numberInput(pp, 'dpi', { min: 1 })),
+                    field('Card width (in)', numberInput(pp, 'cardWidth', { min: 0.1 })),
+                    field('Bleed width (in)', numberInput(pp, 'bleedWidth', { min: 0 })),
+                    field('Corner radius (fraction)', numberInput(pp, 'cornerRadius', { min: 0, max: 1 })),
+                    field('Border crop (fraction)', numberInput(pp, 'borderCrop', { min: 0, max: 0.5 }))
+                ),
+                h('button', { class: 'btn small', style: 'margin-top:12px', onclick: () => { profile.postProcessing = { ...clone(state.meta.defaultProfile.postProcessing) }; rerender(); } }, 'Reset to defaults')
+            ),
+
+            h('div', { class: 'actions' },
+                h('button', { class: 'btn', onclick: () => { state.view = 'list'; render(); } }, 'Cancel'),
+                h('button', { class: 'btn primary', onclick: () => saveProfile() }, 'Save profile')
+            )
+        )
+    );
+}
+
+async function saveProfile() {
+    await guarded(async () => {
+        await api('POST', '/api/profiles', { profile: state.editing, previousName: state.previousName });
+        await refresh();
+        toast('Profile saved');
+        state.view = 'list';
+        render();
+    });
+}
+
+async function removeProfile(profile) {
+    if (!confirm(`Delete profile "${profile.name}"?`)) return;
+    await guarded(async () => {
+        await api('DELETE', '/api/profiles', { name: profile.name });
+        await refresh();
+        render();
+    });
+}
+
+// ---------- boot ----------
+
+document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => {
+    state.tab = button.dataset.tab;
+    state.view = 'list';
+    render();
+}));
+
+(async () => {
+    try {
+        state.meta = await api('GET', '/api/meta');
+        await refresh();
+        if (state.job && (state.job.status === 'running' || state.job.status === 'waiting')) {
+            state.view = 'job';
+            pollJob();
+        } else if (state.profiles.length === 0) {
+            state.tab = 'profiles';
+        }
+        render();
+    } catch (err) {
+        app.replaceChildren(h('div', { class: 'notice error' }, `Could not reach MPC Proxy Forge: ${err.message}. Is the app still running?`));
+    }
+})();
+</script>
+</body>
+</html>

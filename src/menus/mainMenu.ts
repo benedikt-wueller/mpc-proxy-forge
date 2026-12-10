@@ -4,6 +4,7 @@ import { ui } from "../ui/theme.js";
 import { loadProcessingProfiles } from "../config/processingProfileManager.js";
 import { runOrderMenu } from "./orderMenu.js";
 import { teen } from "gradient-string";
+import { startWebServer } from "../web/server.js";
 
 export async function runMainMenu(): Promise<void> {
     try {
@@ -20,6 +21,7 @@ export async function runMainMenu(): Promise<void> {
             choices: [
                 { name: 'Manage Processing Profiles', value: 'profile' },
                 { name: 'Prepare Decks for Printing', value: 'print', disabled: profiles.length === 0 },
+                { name: 'Open Browser UI', value: 'web' },
                 { name: 'Exit', value: 'exit' }
             ],
             default: 'profile'
@@ -28,6 +30,12 @@ export async function runMainMenu(): Promise<void> {
         if (result.choice === 'profile') {
             await runProfileMenu();
             return runMainMenu();
+        }
+
+        if (result.choice === 'web') {
+            console.clear();
+            await startWebServer();
+            return;
         }
 
         if (result.choice === 'print') {

@@ -81,6 +81,11 @@ jobs:
           "%~dp0\node.exe" "%~dp0\dist\index.js" %*
           '@ | Set-Content release\mpc-proxy-forge.cmd
 
+          @'
+          @echo off
+          "%~dp0\node.exe" "%~dp0\dist\index.js" --web %*
+          '@ | Set-Content release\mpc-proxy-forge-web.cmd
+
       ##########################################################
       # Linux / macOS
       ##########################################################
@@ -100,6 +105,14 @@ jobs:
           EOF
 
           chmod +x release/mpc-proxy-forge
+
+          cat > release/mpc-proxy-forge-web <<'EOF'
+          #!/bin/sh
+          DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+          exec "$DIR/node" "$DIR/dist/index.js" --web "$@"
+          EOF
+
+          chmod +x release/mpc-proxy-forge-web
 
       ##########################################################
       # Archive
